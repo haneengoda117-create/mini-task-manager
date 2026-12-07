@@ -3,120 +3,228 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mini Task Manager</title>
-  <link rel="stylesheet" href="css/style.css" />
+  <title>TaskFlow — Personal Task Workspace</title>
+  <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
-  <header class="app-header">
-    <h1>TaskFlow Manager</h1>
-    <button id="openAddModalBtn" class="btn btn-primary">+ New Task</button>
-  </header>
-
-  <main class="container">
-    <!-- Dashboard Stats -->
-    <section class="stats-grid">
-      <div class="stat-card">
-        <h3>Total Tasks</h3>
-        <p id="totalTasksCount">0</p>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-box">
+        <div class="brand-mark">TF</div>
+        <div>
+          <div class="brand-name">TASKFLOW</div>
+          <div class="brand-sub">Workspace</div>
+        </div>
       </div>
-      <div class="stat-card">
-        <h3>In Progress</h3>
-        <p id="inProgressCount">0</p>
+
+      <div class="nav-group">
+        <div class="nav-label">VIEWS</div>
+        <button class="nav-btn active" data-view="overview">
+          <span>🏠 Overview</span>
+        </button>
+        <button class="nav-btn" data-view="all">
+          <span>📥 My Tasks</span>
+          <span class="count-pill" id="cntAll">0</span>
+        </button>
+        <button class="nav-btn" data-view="today">
+          <span>☀️ Today</span>
+          <span class="count-pill" id="cntToday">0</span>
+        </button>
+        <button class="nav-btn" data-view="upcoming">
+          <span>🗓️ Upcoming</span>
+          <span class="count-pill" id="cntUpcoming">0</span>
+        </button>
+        <button class="nav-btn" data-view="completed">
+          <span>✅ Completed</span>
+          <span class="count-pill" id="cntCompleted">0</span>
+        </button>
+        <button class="nav-btn" data-view="important">
+          <span>🔥 Important</span>
+          <span class="count-pill" id="cntImportant">0</span>
+        </button>
       </div>
-      <div class="stat-card">
-        <h3>Completed</h3>
-        <p id="completedCount">0</p>
+
+      <div class="sidebar-bottom">
+        <button id="resetDemoBtn" class="ghost-action">↻ Restore Sample Tasks</button>
       </div>
-    </section>
+    </aside>
 
-    <!-- Search & Filters -->
-    <section class="controls-bar">
-      <input type="text" id="searchInput" placeholder="Search tasks by title..." />
-      <select id="statusFilter">
-        <option value="All">All Statuses</option>
-        <option value="Pending">Pending</option>
-        <option value="In Progress">In Progress</option>
-        <option value="Completed">Completed</option>
-      </select>
-      <select id="priorityFilter">
-        <option value="All">All Priorities</option>
-        <option value="Low">Low</option>
-        <option value="Medium">Medium</option>
-        <option value="High">High</option>
-      </select>
-    </section>
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="toggleSidebarBtn" class="icon-only-btn" title="Toggle Menu">☰</button>
+          <h2 id="viewHeading">Overview</h2>
+        </div>
 
-    <!-- Tasks Container -->
-    <section id="tasksContainer" class="tasks-grid"></section>
+        <div class="topbar-right">
+          <div class="search-wrapper">
+            <span class="search-ico">🔍</span>
+            <input type="text" id="searchInput" placeholder="Search tasks, descriptions..." />
+          </div>
+          <button id="openModalBtn" class="primary-btn">+ New Task</button>
+        </div>
+      </header>
 
-    <!-- Empty State -->
-    <div id="emptyState" class="empty-state hidden">
-      <p>No tasks found. Click "+ New Task" to get started!</p>
+      <!-- Hero Banner -->
+      <section id="heroBanner" class="hero-banner">
+        <div>
+          <div class="hero-date" id="heroDate">MONDAY, DECEMBER 7</div>
+          <h1 class="hero-title">Good afternoon, Haneen 💜</h1>
+          <p class="hero-subtitle" id="heroSummary">Clear tasks, clear mind.</p>
+        </div>
+        <button id="quickAddBtn" class="soft-purple-btn">+ Quick Add Task</button>
+      </section>
+
+      <!-- 4 Metric Cards with Progress Bars -->
+      <section id="metricsGrid" class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-head">
+            <span>TOTAL TASKS</span>
+            <span class="badge-ico ico-purple">📊</span>
+          </div>
+          <div class="metric-num" id="mTotal">0</div>
+          <div class="track"><div class="fill fill-purple" style="width: 100%"></div></div>
+          <div class="metric-foot">All tasks in your workspace</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-head">
+            <span>COMPLETED</span>
+            <span class="badge-ico ico-green">✓</span>
+          </div>
+          <div class="metric-num" id="mCompleted">0</div>
+          <div class="track"><div class="fill fill-green" id="pCompleted" style="width: 0%"></div></div>
+          <div class="metric-foot" id="fCompleted">0% of all tasks</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-head">
+            <span>IN PROGRESS</span>
+            <span class="badge-ico ico-purple">⚡</span>
+          </div>
+          <div class="metric-num" id="mInProgress">0</div>
+          <div class="track"><div class="fill fill-violet" id="pInProgress" style="width: 0%"></div></div>
+          <div class="metric-foot">Actively being worked on</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-head">
+            <span>PENDING</span>
+            <span class="badge-ico ico-amber">🕒</span>
+          </div>
+          <div class="metric-num" id="mPending">0</div>
+          <div class="track"><div class="fill fill-amber" id="pPending" style="width: 0%"></div></div>
+          <div class="metric-foot">Scheduled & waiting</div>
+        </div>
+      </section>
+
+      <!-- Filter Bar + Task List -->
+      <section class="board-card">
+        <div class="toolbar">
+          <div class="toolbar-filters">
+            <select id="statusFilter" class="select-control">
+              <option value="all">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+            </select>
+
+            <select id="priorityFilter" class="select-control">
+              <option value="all">All Priorities</option>
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+            </select>
+
+            <button id="resetFiltersBtn" class="ghost-action">Reset Filters</button>
+          </div>
+          <div class="tasks-counter-text" id="visibleCountText">Showing 0 tasks</div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="task-table">
+            <thead>
+              <tr>
+                <th>TASK</th>
+                <th>PRIORITY</th>
+                <th>STATUS</th>
+                <th>DUE DATE</th>
+                <th class="th-right">ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody id="taskListBody"></tbody>
+          </table>
+        </div>
+
+        <div id="emptyBox" class="empty-box hidden">
+          <div class="empty-icon">💜</div>
+          <h3>No tasks found</h3>
+          <p>Create a new task or adjust your filters to see matching tasks.</p>
+        </div>
+      </section>
     </div>
-  </main>
+  </div>
 
-  <!-- Add / Edit Task Modal -->
-  <div id="taskModal" class="modal hidden">
-    <div class="modal-content">
-      <h2 id="modalTitle">Add New Task</h2>
+  <!-- Modal for Add / Edit -->
+  <div id="taskModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-top">
+        <div>
+          <h3 id="modalTitle">New Task</h3>
+          <p class="modal-desc">Fill in the task details below</p>
+        </div>
+        <button id="closeModalBtn" class="x-btn">&times;</button>
+      </div>
+
       <form id="taskForm">
         <input type="hidden" id="taskId" />
 
-        <div class="form-group">
-          <label for="taskTitle">Task Title *</label>
-          <input type="text" id="taskTitle" required placeholder="e.g., Build login page" />
+        <div class="field">
+          <label for="taskTitle">TITLE *</label>
+          <input type="text" id="taskTitle" required placeholder="What needs to be done?" />
         </div>
 
-        <div class="form-group">
-          <label for="taskDescription">Description</label>
-          <textarea id="taskDescription" rows="3" placeholder="Task details..."></textarea>
+        <div class="field">
+          <label for="taskDesc">DESCRIPTION</label>
+          <textarea id="taskDesc" rows="3" placeholder="Add notes, links, or details..."></textarea>
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="taskPriority">Priority</label>
-            <select id="taskPriority">
-              <option value="Low">Low</option>
-              <option value="Medium" selected>Medium</option>
-              <option value="High">High</option>
-            </select>
+        <div class="field-grid">
+          <div class="field">
+            <label>PRIORITY</label>
+            <div class="seg-group" id="prioritySelector">
+              <button type="button" class="seg-btn" data-priority="Low">Low</button>
+              <button type="button" class="seg-btn active" data-priority="Medium">Medium</button>
+              <button type="button" class="seg-btn" data-priority="High">High</button>
+            </div>
+            <input type="hidden" id="taskPriority" value="Medium" />
           </div>
 
-          <div class="form-group">
-            <label for="taskStatus">Status</label>
-            <select id="taskStatus">
-              <option value="Pending" selected>Pending</option>
+          <div class="field">
+            <label for="taskStatus">STATUS</label>
+            <select id="taskStatus" class="select-control full-w">
+              <option value="Pending">Pending</option>
               <option value="In Progress">In Progress</option>
               <option value="Completed">Completed</option>
             </select>
           </div>
         </div>
 
-        <div class="form-group">
-          <label for="taskDueDate">Due Date</label>
-          <input type="date" id="taskDueDate" />
+        <div class="field">
+          <label for="taskDueDate">DUE DATE *</label>
+          <input type="date" id="taskDueDate" required />
         </div>
 
-        <div class="modal-actions">
-          <button type="button" id="cancelTaskModalBtn" class="btn btn-secondary">Cancel</button>
-          <button type="submit" class="btn btn-primary">Save Task</button>
+        <div class="modal-foot">
+          <button type="button" id="cancelModalBtn" class="cancel-btn">Cancel</button>
+          <button type="submit" id="submitTaskBtn" class="primary-btn">Create Task</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Delete Confirmation Modal -->
-  <div id="deleteModal" class="modal hidden">
-    <div class="modal-content">
-      <h2>Confirm Delete</h2>
-      <p>Are you sure you want to delete this task? This action cannot be undone.</p>
-      <div class="modal-actions">
-        <button type="button" id="cancelDeleteBtn" class="btn btn-secondary">Cancel</button>
-        <button type="button" id="confirmDeleteBtn" class="btn btn-danger">Delete</button>
-      </div>
-    </div>
-  </div>
-
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="./js/app.js"></script>
 </body>
 </html>
