@@ -1,73 +1,177 @@
-export function renderMetricsAndSidebar(counts) {
-  const { total, completed, inProgress, pending, today, upcoming, important } = counts;
-  const pct = (n) => (total === 0 ? 0 : Math.round((n / total) * 100));
+const VIEW_TITLES = {
+  overview: "Overview",
+  "my-tasks": "My Tasks",
+  today: "Today",
+  upcoming: "Upcoming",
+  completed: "Completed",
+  important: "Important"
+};
 
-  document.getElementById("mTotal").textContent = total;
-  document.getElementById("mCompleted").textContent = completed;
-  document.getElementById("mInProgress").textContent = inProgress;
-  document.getElementById("mPending").textContent = pending;
-
-  document.getElementById("pCompleted").style.width = `${pct(completed)}%`;
-  document.getElementById("pInProgress").style.width = `${pct(inProgress)}%`;
-  document.getElementById("pPending").style.width = `${pct(pending)}%`;
-
-  document.getElementById("fCompleted").textContent = `${pct(completed)}% of all tasks`;
-  document.getElementById("heroSummary").textContent =
-    `${today} due today · ${inProgress} in progress · ${pct(completed)}% completed`;
-
-  document.getElementById("cntAll").textContent = total;
-  document.getElementById("cntToday").textContent = today;
-  document.getElementById("cntUpcoming").textContent = upcoming;
-  document.getElementById("cntCompleted").textContent = completed;
-  document.getElementById("cntImportant").textContent = important;
+function escapeHtml(value = "") {
+  const div = document.createElement("div");
+  div.textContent = value;
+  return div.innerHTML;
 }
 
-export function renderTasks(list) {
-  const tbody = document.getElementById("taskListBody");
-  const emptyBox = document.getElementById("emptyBox");
-  const counterText = document.getElementById("visibleCountText");
+function getGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning, Haneen";
+  if (hour < 18) return "Good afternoon, Haneen";
+  return "Good evening, Haneen";
+}
 
-  tbody.innerHTML = "";
-  counterText.textContent = `Showing ${list.length} ${list.length === 1 ? "task" : "tasks"}`;
+function formatDateLabel() {
+  return new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric"
+  }).toUpperCase();
+}
 
-  if (list.length === 0) {
-    emptyBox.classList.remove("hidden");
-    return;
+export function setActiveView(view) {
+  const titleEl = document.getElementById("currentViewTitle");
+  if (titleEl) {
+    titleEl.textContent = VIEW_TITLES[view] || "Overview";
   }
 
-  emptyBox.classList.add("hidden");
-
-  list.forEach((task) => {
-    const isDone = task.status === "Completed";
-    const statusClass = `s-${task.status.replace(/\s+/g, "-")}`;
-
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td>
-        <div class="task-cell">
-          <button class="check-btn ${isDone ? "done" : ""}" data-act="toggle" data-id="${task.id}" title="Mark Complete">
-            ${isDone ? "✓" : ""}
-          </button>
-          <div>
-            <div class="t-title ${isDone ? "done" : ""}">${escapeText(task.title)}</div>
-            ${task.description ? `<div class="t-desc">${escapeText(task.description)}</div>` : ""}
-          </div>
-        </div>
-      </td>
-      <td><span class="chip p-${task.priority}">${task.priority}</span></td>
-      <td><span class="chip ${statusClass}">${task.status}</span></td>
-      <td style="color: var(--text-gray); font-size: 0.85rem; font-weight: 600;">${task.dueDate || "-"}</td>
-      <td style="text-align: right; white-space: nowrap;">
-        <button class="row-btn" data-act="edit" data-id="${task.id}">Edit</button>
-        <button class="row-btn danger" data-act="delete" data-id="${task.id}">Delete</button>
-      </td>
-    `;
-    tbody.appendChild(tr);
+  document.querySelectorAll("[data-view]").forEach((el) => {
+    el.classList.toggle("active", el.dataset.view === view);
   });
 }
 
-function escapeText(text) {
-  const span = document.createElement("span");
-  span.textContent = text;
-  return span.innerHTML;
+export function renderMetrics(metrics) {
+  const greetingEl = document.getElementById("greetingText");
+  const dateEl = document.getElementById("dateLabel");
+  const summaryEl = document.getElementById("heroSummaryText");
+
+  if (greetingEl) greetingEl.textContent = `${getGreeting()} ♡`;
+  if (dateEl) dateEl.textContent = formatDateLabel();
+  if (summaryEl) {
+    summaryEl.textContent = `${metrics.dueToday} due today · ${metrics.inProgress} in progress · ${metrics.completionRate}% completed`;
+  }
+
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  setText("totalTasksCount", metrics.total);
+  setText("completedTasksCount", metrics.completed);
+  setText("inProgressTasksCount", metrics.inProgress);
+  setText("pendingTasksCount", metrics.pending);
+  setText("completionSubText", `${metrics.completionRate}% of all tasks`);
+
+  const completedBar = document.getElementById("completedProgressBar");
+  if (completedBar) {
+    completedBar.style.width = `${metrics.completionRate}%`;
+  }
+}
+
+export function renderSidebarCounts(counts) {
+  const mapping = {
+    countMyTasks: counts["my-tasks"],
+    countToday: counts.today,
+    countUpcoming: counts.upcoming,
+    countCompleted: counts.completed,
+    countImportant: counts.important
+  };
+
+  Object.entries(mapping).forEach(([id, value]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  });
+}
+
+export function renderTasksTable(tasks) {
+  const tbody = document.getElementById("tasksTableBody");
+  const emptyBox = document.getElementById("emptyTasksState");
+  const tableWrap = document.getElementById("tasksTableContainer");
+  const showingCount = document.getElementById("showingTasksCount");
+
+  if (showingCount) {
+    showingCount.textContent = `Showing ${tasks.length} tasks`;
+  }
+
+  if (!tbody) return;
+
+  if (!tasks.length) {
+    tbody.innerHTML = "";
+    if (tableWrap) tableWrap.classList.add("hidden");
+    if (emptyBox) emptyBox.classList.remove("hidden");
+    return;
+  }
+
+  if (tableWrap) tableWrap.classList.remove("hidden");
+  if (emptyBox) emptyBox.classList.add("hidden");
+
+  tbody.innerHTML = tasks
+    .map((task) => {
+      const isCompleted = task.status === "completed";
+      const statusText =
+        task.status === "in-progress"
+          ? "In Progress"
+          : task.status === "completed"
+          ? "Completed"
+          : "Pending";
+      const priorityText =
+        task.priority === "high"
+          ? "High"
+          : task.priority === "low"
+          ? "Low"
+          : "Medium";
+
+      return `
+        <tr class="${isCompleted ? "task-row-completed" : ""}" data-task-id="${escapeHtml(task.id)}">
+          <td>
+            <div class="task-cell-main">
+              <button
+                type="button"
+                class="status-check-btn ${isCompleted ? "checked" : ""}"
+                data-action="toggle-complete"
+                data-id="${escapeHtml(task.id)}"
+                aria-label="تغيير حالة الإكمال"
+              >
+                ${isCompleted ? "✓" : ""}
+              </button>
+              <div>
+                <div class="task-row-title">${escapeHtml(task.title)}</div>
+                ${task.description ? `<div class="task-row-desc">${escapeHtml(task.description)}</div>` : ""}
+              </div>
+            </div>
+          </td>
+          <td><span class="priority-badge priority-${escapeHtml(task.priority)}">${escapeHtml(priorityText)}</span></td>
+          <td><span class="status-badge status-${escapeHtml(task.status)}">${escapeHtml(statusText)}</span></td>
+          <td>${escapeHtml(task.dueDate || "—")}</td>
+          <td>
+            <div class="row-actions">
+              <button type="button" class="action-link" data-action="edit" data-id="${escapeHtml(task.id)}">Edit</button>
+              <button type="button" class="action-link danger" data-action="delete" data-id="${escapeHtml(task.id)}">Delete</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+}
+
+export function openTaskModal(task = null) {
+  const modal = document.getElementById("taskModal");
+  if (!modal) return;
+
+  document.getElementById("modalHeading").textContent = task ? "Edit Task" : "Add New Task";
+  document.getElementById("taskId").value = task ? task.id : "";
+  document.getElementById("taskTitle").value = task ? task.title : "";
+  document.getElementById("taskDescription").value = task ? task.description || "" : "";
+  document.getElementById("taskStatus").value = task ? task.status || "pending" : "pending";
+  document.getElementById("taskPriority").value = task ? task.priority || "medium" : "medium";
+  document.getElementById("taskDueDate").value = task ? task.dueDate || "" : "";
+  document.getElementById("taskImportant").checked = task ? Boolean(task.important) : false;
+
+  modal.classList.remove("hidden");
+  document.getElementById("taskTitle").focus();
+}
+
+export function closeTaskModal() {
+  const modal = document.getElementById("taskModal");
+  if (modal) modal.classList.add("hidden");
 }

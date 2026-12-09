@@ -1,79 +1,121 @@
-import { loadTasks, saveTasks, resetSampleTasks } from "./storage.js";
+import { loadTasks, saveTasks } from "./storage.js";
 
 let tasks = loadTasks();
 
-export function getTasks() {
-  return tasks;
+function persist() {
+  saveTasks(tasks);
 }
 
-export function createTask(data) {
-  const item = {
-    id: `task-${Date.now()}`,
-    title: data.title.trim(),
-    description: data.description.trim(),
-    priority: data.priority,
-    status: data.status,
-    dueDate: data.dueDate
+function getTodayISO() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function getAllTasks() {
+  return [...tasks];
+}
+
+export function getTaskById(id) {
+  return tasks.find((task) => task.id === id) || null;
+}
+
+export function addTask(data) {
+  const newTask = {
+    id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    title: (data.title || "").trim(),
+    description: (data.description || "").trim(),
+    status: data.status || "pending",
+    priority: data.priority || "medium",
+    dueDate: data.dueDate || "",
+    important: Boolean(data.important),
+    createdAt: new Date().toISOString()
   };
-  tasks.unshift(item);
-  saveTasks(tasks);
+
+  tasks = [newTask, ...tasks];
+  persist();
+  return newTask;
 }
 
-export function editTask(id, data) {
-  tasks = tasks.map((t) => (t.id === id ? { ...t, ...data } : t));
-  saveTasks(tasks);
-}
-
-export function removeTask(id) {
-  tasks = tasks.filter((t) => t.id !== id);
-  saveTasks(tasks);
-}
-
-export function toggleDone(id) {
-  tasks = tasks.map((t) => {
-    if (t.id === id) {
-      return { ...t, status: t.status === "Completed" ? "Pending" : "Completed" };
-    }
-    return t;
+export function updateTask(id, updates) {
+  let updated = null;
+  tasks = tasks.map((task) => {
+    if (task.id !== id) return task;
+    updated = {
+      ...task,
+      ...updates,
+      title: updates.title !== undefined ? updates.title.trim() : task.title,
+      description: updates.description !== undefined ? updates.description.trim() : task.description
+    };
+    return updated;
   });
-  saveTasks(tasks);
+  persist();
+  return updated;
 }
 
-export function restoreSamples() {
-  tasks = resetSampleTasks();
+export function deleteTask(id) {
+  const before = tasks.length;
+  tasks = tasks.filter((task) => task.id !== id);
+  if (tasks.length !== before) {
+    persist();
+    return true;
+  }
+  return false;
 }
 
-export function queryTasks({ view = "overview", search = "", status = "all", priority = "all" }) {
-  const today = new Date().toISOString().split("T")[0];
-  const q = search.trim().toLowerCase();
+export function getDashboardMetrics() {
+  const total = tasks.length;
+  const completed = tasks.filter((t) => t.status === "completed").length;
+  const inProgress = tasks.filter((t) => t.status === "in-progress").length;
+  const pending = tasks.filter((t) => t.status === "pending").length;
+  const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+  const today = getTodayISO();
+  const dueToday = tasks.filter((t) => t.dueDate === today).length;
+
+  return {
+    total,
+    completed,
+    inProgress,
+    pending,
+    completionRate,
+    dueToday
+  };
+}
+
+export function getSidebarCounts() {
+  const today = getTodayISO();
+  return {
+    overview: tasks.length,
+    "my-tasks": tasks.length,
+    today: tasks.filter((t) => t.dueDate === today).length,
+    upcoming: tasks.filter((t) => t.dueDate && t.dueDate > today).length,
+    completed: tasks.filter((t) => t.status === "completed").length,
+    important: tasks.filter((t) => t.important).length
+  };
+}
+
+export function filterTasks({ view = "overview", search = "", status = "all", priority = "all" } = {}) {
+  const today = getTodayISO();
+  const query = search.trim().toLowerCase();
 
   return tasks.filter((task) => {
     if (view === "today" && task.dueDate !== today) return false;
-    if (view === "upcoming" && task.dueDate <= today) return false;
-    if (view === "completed" && task.status !== "Completed") return false;
-    if (view === "important" && task.priority !== "High") return false;
+    if (view === "upcoming" && (!task.dueDate || task.dueDate <= today)) return false;
+    if (view === "completed" && task.status !== "completed") return false;
+    if (view === "important" && !task.important) return false;
 
-    const matchText =
-      !q ||
-      task.title.toLowerCase().includes(q) ||
-      (task.description && task.description.toLowerCase().includes(q));
+    if (status !== "all" && task.status !== status) return false;
+    if (priority !== "all" && task.priority !== priority) return false;
 
-    const matchStatus = status === "all" || task.status === status;
-    const matchPriority = priority === "all" || task.priority === priority;
+    if (query) {
+      const inTitle = (task.title || "").toLowerCase().includes(query);
+      const inDesc = (task.description || "").toLowerCase().includes(query);
+      if (!inTitle && !inDesc) return false;
+    }
 
-    return matchText && matchStatus && matchPriority;
+    return true;
   });
-}
-
-export function getSummaryCounts() {
-  const today = new Date().toISOString().split("T")[0];
-  return {
-    total: tasks.length,
-    completed: tasks.filter((t) => t.status === "Completed").length,
-    inProgress: tasks.filter((t) => t.status === "In Progress").length,
-    pending: tasks.filter((t) => t.status === "Pending").length,
-    today: tasks.filter((t) => t.dueDate === today).length,
-    upcoming: tasks.filter((t) => t.dueDate > today).length,
-    important: tasks.filter((t) => t.priority === "High").length
-  };
 }
